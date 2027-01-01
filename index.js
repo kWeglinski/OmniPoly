@@ -4,6 +4,7 @@ import express from "express";
 import path from "path";
 import bodyParser from "body-parser";
 import { createProxyMiddleware } from "http-proxy-middleware";
+import { chatTranslation } from "./server/chatTranslation.js";
 import { addWord } from "./server/words.js";
 import { filterResult } from "./server/filterHelper.js";
 
@@ -63,6 +64,8 @@ const isServiceConfigured = (url) => {
 
 const LANGUAGETOOL_CONFIGURED = isServiceConfigured(LANGUAGE_TOOL);
 const LIBRETRANSLATE_CONFIGURED = isServiceConfigured(LIBRETRANSLATE);
+const useChat = process.env.AI_PROVIDER === "openai-compatible";
+const chat = useChat ? chatTranslation(process.env) : null;
 const OLLAMA_CONFIGURED = isServiceConfigured(OLLAMA);
 
 const maskString = (str) => {
@@ -182,8 +185,9 @@ app.get("/api/status", (req, res) => {
   res.send({
     LANGUAGE_TOOL,
     LIBRETRANSLATE,
-    OLLAMA,
-    OLLAMA_MODEL,
+    OLLAMA: useChat ? undefined : OLLAMA,
+    OLLAMA_MODEL: useChat ? undefined : OLLAMA_MODEL,
+    OPENAI_COMPATIBLE: !!chat,
     THEME,
     HARPER: HARPER_ENABLED,
     DISABLE_DICTIONARY: !!DISABLE_DICTIONARY,
@@ -219,6 +223,12 @@ app.post("/api/libretranslate/translate", (req, res) => {
 });
 
 app.post("/api/ollama/generate", (req, res) => {
+  if (useChat) {
+    if (!chat) {
+      return res.status(503).json({ error: "Configure OPENAI_BASE_URL and OPENAI_MODEL" });
+    }
+    return chat(req, res);
+  }
   if (!OLLAMA_CONFIGURED) {
     res.status(503).json({ error: "Ollama service is not configured" });
     return;

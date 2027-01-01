@@ -67,6 +67,22 @@ services:
     image: kweg/omnipoly:latest
 ```
 
+### Using a Chat Completions server for AI translation
+
+Ollama remains the default. To use a different model, keep LibreTranslate configured for the language list and set these variables on the OmniPoly **server**.
+
+```yaml
+environment:
+  AI_PROVIDER: openai-compatible
+  OPENAI_BASE_URL: http://inference:8000/v1
+  OPENAI_MODEL: your-served-model-id
+  # OPENAI_API_KEY: ${TRANSLATION_KEY}  # only if required by this server
+```
+
+Use the API root reachable from the container. OmniPoly appends `/chat/completions`. The model must support JSON mode (`response_format.type=json_object`). For a hosted service use HTTPS and a key issued for that endpoint. Restrict access to your instance because anyone using it can send requests against that key.
+
+Turn on **AI** in Translate to send text to the selected server. Translation runs automatically after a typing pause and can incur charges. A failed request is not retried on another service. To switch back, unset these four variables and keep your original `OLLAMA` and `OLLAMA_MODEL` settings.
+
 ### Disabling Specific Systems
 
 If you prefer not to use any of the following systems—AI, LanguageTool, or LibreTranslate—for any reason, you can easily disable them by omitting their respective environment variables during configuration.

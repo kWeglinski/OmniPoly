@@ -19,7 +19,7 @@ import { LangChoice } from "./types";
 
 export const Settings = () => {
   const { source, target, languages, useAI } = useTranslate();
-  const ollama = useSystemStatus((store) => store.ollama);
+  const hasAI = useSystemStatus((store) => store.ollama || store.openAICompatible);
   const targets =
     source.code === AUTOMATIC.code
       ? languages.map((lang) => lang.code)
@@ -33,7 +33,7 @@ export const Settings = () => {
 
   return langLoaded ? (
     <div>
-      {ollama && (
+      {hasAI && (
         <FormControlLabel
           sx={{ float: "right" }}
           control={

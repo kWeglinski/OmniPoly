@@ -82,3 +82,33 @@ test.describe('Translate Flow', () => {
     expect(realErrors.length).toBe(0);
   });
 });
+
+test('AI translation clears a stale answer when the next request fails', async ({ page }) => {
+  await page.route('**/api/status', route => route.fulfill({
+    json: { OPENAI_COMPATIBLE: true, DEFAULT_TAB: 'translate', LIBRETRANSLATE: true },
+  }));
+  await page.route('**/api/libretranslate/languages', route => route.fulfill({
+    json: [
+      { name: 'English', code: 'en', targets: ['es'] },
+      { name: 'Spanish', code: 'es', targets: ['en'] },
+    ],
+  }));
+  let calls = 0;
+  await page.route('**/api/ollama/generate', route => {
+    calls++;
+    if (calls > 1) return route.fulfill({ status: 429, json: { error: 'Rate limited' } });
+    return route.fulfill({
+      json: { response: JSON.stringify({ translation: 'Hola', 'notable words': [] }) },
+    });
+  });
+
+  await page.goto('/');
+  await page.getByText('AI', { exact: true }).click();
+  const input = page.locator('textarea').first();
+  await input.fill('Hello');
+  await expect(page.getByText('Hola', { exact: true })).toBeVisible();
+  await input.fill('Goodbye');
+  await expect(page.getByRole('alert')).toContainText('Translation failed');
+  await expect(page.getByText('Hola', { exact: true })).toHaveCount(0);
+  expect(calls).toBe(2);
+});
