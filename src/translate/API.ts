@@ -90,10 +90,12 @@ Spanish
       }),
       headers: { "Content-Type": "application/json" },
     })
-      .then((data) => data.json())
+      .then((data) => {
+        if (data.ok === false) throw new Error("AI translation failed");
+        return data.json();
+      })
       .then((data) => {
         const res = JSON.parse(data.response);
-        console.log({ res });
         return {
           translatedText: res.translation,
           notableWords: res["notable words"],

@@ -12,6 +12,7 @@ export const useInitialiseSystemStatus = () => {
           languageTool: data.LANGUAGE_TOOL,
           harper: data.HARPER,
           ollama: data.OLLAMA,
+          openAICompatible: data.OPENAI_COMPATIBLE === true,
           theme: data.THEME,
           disableDictionary: data.DISABLE_DICTIONARY,
           defaultTab: data.DEFAULT_TAB,
@@ -28,6 +29,7 @@ export type SystemStatus = {
   languageTool: boolean;
   harper: boolean;
   ollama: boolean;
+  openAICompatible: boolean;
   theme:  "dark" | "light" | "pole";
   defaultTab: string;
   defaultTargetLanguage: string;
@@ -39,6 +41,7 @@ export const useSystemStatus = create(() => ({
   languageTool: false,
   harper: false,
   ollama: false,
+  openAICompatible: false,
   theme: "dark" as SystemStatus["theme"],
   disableDictionary: false,
   defaultTab: "",
